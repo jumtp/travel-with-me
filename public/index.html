@@ -935,6 +935,11 @@
       font-size: 0.88rem;
       flex: 1;
     }
+    .place-time {
+      margin-right: 6px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
     .place-card .addr {
       font-size: 0.75rem;
       color: var(--muted);
@@ -1384,6 +1389,12 @@
       color: var(--ink);
       font-weight: 600;
     }
+    .time-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .time-row .note-input { flex: 1; }
     .mode-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -2206,6 +2217,13 @@
         <label for="name-input">名称</label>
         <input class="note-input" id="name-input" type="text" placeholder="显示在列表里的名字" />
       </div>
+      <div class="form-field" id="time-field" hidden>
+        <label for="time-input">时间</label>
+        <div class="time-row">
+          <input class="note-input" id="time-input" type="time" step="60" />
+          <button class="btn btn-ghost" type="button" id="time-clear">清除</button>
+        </div>
+      </div>
       <div class="form-field">
         <label for="note-input">备注</label>
         <input class="note-input" id="note-input" type="text" placeholder="例如：预计停留 1.5 小时" />
@@ -2786,8 +2804,8 @@
     function currentPlan() {
       return {
         checklist: state.checklist,
-        places: state.places.map(({ id, name, address, lng, lat, dayId, note, photos, updatedAt }) => ({
-          id, name, address, lng, lat, dayId, note, photos: normalizePhotos(photos), updatedAt: entityUpdatedAt(updatedAt),
+        places: state.places.map(({ id, name, address, lng, lat, dayId, time, note, photos, updatedAt }) => ({
+          id, name, address, lng, lat, dayId, time: normalizePlaceTime(time), note, photos: normalizePhotos(photos), updatedAt: entityUpdatedAt(updatedAt),
         })),
         foods: (state.foods || []).map(({ id, name, address, lng, lat, nearPlaceId, nearName, note, photos, updatedAt }) => ({
           id, name, address, lng, lat, nearPlaceId, nearName, note, photos: normalizePhotos(photos), updatedAt: entityUpdatedAt(updatedAt),
@@ -3384,6 +3402,7 @@
         places.forEach((place, index) => {
           lines.push(`${index + 1}. ${cleanShareField(place.name)}`);
           if (place.address) lines.push(`   地址：${cleanShareField(place.address)}`);
+          if (place.time) lines.push(`   时间：${cleanShareField(place.time)}`);
           if (place.note) lines.push(`   备注：${cleanShareField(place.note)}`);
           lines.push(`   坐标：${place.lng}, ${place.lat}`);
           lines.push(`   图片：${photoSummary(place)}`);
@@ -3480,6 +3499,7 @@
         };
         if (section === "trip") {
           item.dayId = current.dayId;
+          item.time = current.time || "";
           places.push(item);
         } else if (section === "food") {
           item.nearName = current.nearName;
@@ -3516,6 +3536,7 @@
             name: cleanShareField(numbered[2]),
             address: "",
             note: "",
+            time: "",
             nearName: "",
             lng: NaN,
             lat: NaN,
@@ -3532,6 +3553,11 @@
         const note = t.match(/^备注：\s*(.*)$/);
         if (note) {
           current.note = cleanShareField(note[1]);
+          return;
+        }
+        const time = t.match(/^时间：\s*(\d{1,2}:\d{2})/);
+        if (time && section === "trip") {
+          current.time = time[1];
           return;
         }
         const near = t.match(/^靠近：\s*(.*)$/);
@@ -3901,6 +3927,7 @@
           lng: Number(p.lng),
           lat: Number(p.lat),
           dayId: p.dayId ? String(p.dayId) : "unscheduled",
+          time: normalizePlaceTime(p.time),
           note: p.note ? String(p.note) : "",
           photos: normalizePhotos(p.photos),
           updatedAt: entityUpdatedAt(p.updatedAt),
@@ -4547,7 +4574,7 @@
         <div class="top">
           ${num != null ? `<span class="place-num">${num}</span>` : ""}
           <div style="flex:1;min-width:0">
-            <div class="name">${escapeHtml(p.name)}</div>
+            <div class="name">${p.time ? `<span class="place-time">${escapeHtml(p.time)}</span>` : ""}${escapeHtml(p.name)}</div>
             <div class="addr">${escapeHtml(p.address || "")}${p.note ? " · " + escapeHtml(p.note) : ""}</div>
           </div>
         </div>
@@ -4664,6 +4691,15 @@
       refreshMapOverlays();
     }
 
+    function normalizePlaceTime(value) {
+      const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return "";
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (hour > 23 || minute > 59) return "";
+      return `${String(hour).padStart(2, "0")}:${match[2]}`;
+    }
+
     function openNoteModal(kind, id) {
       const owner = findNoteOwner(kind, id);
       if (!owner) return;
@@ -4679,6 +4715,11 @@
       const input = document.getElementById("note-input");
       input.placeholder = hints[kind] || "例如：预计停留 1.5 小时";
       input.value = owner.note || "";
+      const timeField = document.getElementById("time-field");
+      const timeInput = document.getElementById("time-input");
+      const showTime = kind === "place";
+      if (timeField) timeField.hidden = !showTime;
+      if (timeInput) timeInput.value = showTime ? normalizePlaceTime(owner.time) : "";
       document.getElementById("note-modal").classList.add("show");
       nameInput.focus();
       nameInput.select();
@@ -4695,6 +4736,10 @@
     }
 
     document.getElementById("note-cancel").addEventListener("click", closeNoteModal);
+    document.getElementById("time-clear")?.addEventListener("click", () => {
+      const timeInput = document.getElementById("time-input");
+      if (timeInput) timeInput.value = "";
+    });
     document.getElementById("note-save").addEventListener("click", () => {
       if (!noteEditId) return;
       const owner = findNoteOwner(noteEditId.kind, noteEditId.id);
@@ -4702,6 +4747,7 @@
         const name = document.getElementById("name-input").value.trim();
         if (name) owner.name = name;
         owner.note = document.getElementById("note-input").value.trim();
+        if (noteEditId.kind === "place") owner.time = normalizePlaceTime(document.getElementById("time-input").value);
         owner.updatedAt = Date.now();
         if (noteEditId.kind === "place" || noteEditId.kind === "stay") {
           (state.foods || []).forEach((food) => {
