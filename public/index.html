@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>青岛出发前检查 · 2026.12.29 – 2027.01.02</title>
+  <title>计划</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -75,6 +75,26 @@
       letter-spacing: 0.02em;
       line-height: 1.25;
     }
+    .plan-name-input {
+      width: min(36vw, 22rem);
+      max-width: 100%;
+      margin: 0;
+      padding: 0 0 1px;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+    }
+    .plan-name-input:focus {
+      outline: none;
+      border-bottom-color: rgba(255,255,255,0.75);
+    }
+    .plan-name-input::placeholder { color: rgba(255,255,255,0.62); }
     .header .meta {
       opacity: 0.92;
       font-size: 0.78rem;
@@ -405,6 +425,45 @@
       font-size: 0.78rem;
       line-height: 1.45;
     }
+    .plan-name-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .plan-name-field input,
+    .flight-form input,
+    .flight-form textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: #fff;
+    }
+    .flight-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+      margin-top: 8px;
+    }
+    .flight-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .flight-form .span-2 { grid-column: 1 / -1; }
+    .flight-form textarea { resize: vertical; min-height: 52px; }
     .airport-guide {
       margin-top: 12px;
       padding: 12px 14px;
@@ -1970,12 +2029,12 @@
     <header class="header">
       <div class="header-main">
         <div>
-          <h1>青岛出发前检查</h1>
-          <div class="meta">广州 → 青岛 · 2026-12-29 ～ 2027-01-02</div>
+          <h1><input class="plan-name-input" id="plan-name-input" type="text" maxlength="80" placeholder="计划名称" aria-label="计划名称" /></h1>
+          <div class="meta" id="plan-meta" hidden></div>
         </div>
         <div class="header-status">
           <span class="countdown" id="cloud-status" title="连上云端后显示登录成功。密钥错误或同步失败会单独提示。">单机模式</span>
-          <div class="countdown" id="countdown" title="距 2026-12-29 12:50 起飞">计算中…</div>
+          <div class="countdown" id="countdown" title="填写去程日期和起飞时间后开始倒计时">未填起飞时间</div>
         </div>
       </div>
       <nav class="tabs" role="tablist" aria-label="页面切换">
@@ -2008,21 +2067,35 @@
           <section class="panel">
             <div class="panel-hd"><h2>航班</h2></div>
             <div class="panel-bd">
+              <label class="plan-name-field">
+                计划名称
+                <input id="plan-name-field" type="text" maxlength="80" placeholder="例如：青岛元旦" />
+              </label>
               <div class="airport-guide">
                 <strong>到机场要留多少时间？</strong>
                 国内航班一般建议起飞前至少 <b>2 小时</b>到达航站楼（值机 / 托运 / 安检）。节假日或早高峰可再提前 30 分钟。路上时间要另外留。
               </div>
               <div class="flight-card" style="margin-top:12px">
-                <div class="tag">去程 · 12/29</div>
-                <div class="flight-route">广州白云 → 青岛胶东</div>
-                <div class="flight-times">12:50 起飞 · 16:55 到达</div>
-                <div class="flight-tip">建议 10:50 前到白云航站楼（起飞前 2 小时）。路上再留 40–60 分钟，约 10:00 前从市区出发更稳妥。</div>
+                <div class="tag">去程</div>
+                <div class="flight-form">
+                  <label>日期<input id="flight-out-date" type="date" /></label>
+                  <label>起飞<input id="flight-out-depart" type="time" step="60" /></label>
+                  <label>出发<input id="flight-out-from" type="text" maxlength="40" placeholder="例如：广州白云" /></label>
+                  <label>到达<input id="flight-out-to" type="text" maxlength="40" placeholder="例如：青岛胶东" /></label>
+                  <label>抵达<input id="flight-out-arrive" type="time" step="60" /></label>
+                  <label class="span-2">备注<textarea id="flight-out-note" rows="2" maxlength="200" placeholder="例如：提前 2 小时到航站楼"></textarea></label>
+                </div>
               </div>
               <div class="flight-card">
-                <div class="tag return">返程 · 1/2</div>
-                <div class="flight-route">青岛胶东 → 广州白云</div>
-                <div class="flight-times">11:10 起飞 · 14:40 到达</div>
-                <div class="flight-tip">建议 9:10 前到胶东航站楼。胶东离市区较远（约 1–1.5 小时），建议 7:30–8:00 从市区出发。</div>
+                <div class="tag return">返程</div>
+                <div class="flight-form">
+                  <label>日期<input id="flight-in-date" type="date" /></label>
+                  <label>起飞<input id="flight-in-depart" type="time" step="60" /></label>
+                  <label>出发<input id="flight-in-from" type="text" maxlength="40" placeholder="例如：青岛胶东" /></label>
+                  <label>到达<input id="flight-in-to" type="text" maxlength="40" placeholder="例如：广州白云" /></label>
+                  <label>抵达<input id="flight-in-arrive" type="time" step="60" /></label>
+                  <label class="span-2">备注<textarea id="flight-in-note" rows="2" maxlength="200" placeholder="例如：市区出发再留 1 小时路程"></textarea></label>
+                </div>
               </div>
             </div>
           </section>
@@ -2464,7 +2537,7 @@
         id: "d1229",
         label: "12/29 抵达",
         date: "2026-12-29",
-        tip: "去程 12:50 白云起飞，国内航班建议提前至少 2 小时到机场：请 10:50 前到达白云航站楼；路上再留 40–60 分钟，约 10:00 前从市区出发。当天 16:55 抵达胶东。",
+        tip: null,
       },
       { id: "d1230", label: "12/30", date: "2026-12-30", tip: null },
       { id: "d1231", label: "12/31", date: "2026-12-31", tip: null },
@@ -2473,7 +2546,7 @@
         id: "d0102",
         label: "1/2 返程",
         date: "2027-01-02",
-        tip: "11:10 起飞，建议 9:10 前到胶东航站楼；市区出发建议 7:30–8:00（路程约 1–1.5 小时）。",
+        tip: null,
       },
     ];
 
@@ -2513,10 +2586,10 @@
         title: "时间",
         note: "国内航班建议起飞前至少 2 小时到航站楼；路上时间另算。",
         items: [
-          { id: "c30", text: "去程：约 10:00 前从市区出发赶赴白云" },
-          { id: "c5", text: "去程：10:50 前到白云航站楼（12:50 起飞，预留 2 小时）" },
-          { id: "c31", text: "返程：7:30–8:00 从青岛市区出发（路程约 1–1.5 小时）" },
-          { id: "c6", text: "返程：9:10 前到胶东航站楼（11:10 起飞，预留 2 小时）" },
+          { id: "c30", text: "去程：预留路上时间，起飞前至少 2 小时到机场" },
+          { id: "c5", text: "去程：完成值机、托运和安检" },
+          { id: "c31", text: "返程：预留路上时间，起飞前至少 2 小时到机场" },
+          { id: "c6", text: "返程：完成值机、托运和安检" },
         ],
       },
       {
@@ -2680,6 +2753,8 @@
       foods: [], // { id, name, address, lng, lat, nearPlaceId, nearName, note, photos }
       stays: [], // { id, name, address, lng, lat, note, photos, updatedAt }
       deletions: [], // { kind: place|food|stay, id, at }
+      planName: "",
+      flights: null,
       activeDayId: "unscheduled",
       airports: { can: null, tao: null },
       syncRev: 0,
@@ -2801,8 +2876,153 @@
       }
     }
 
+    function emptyFlight() {
+      return { date: "", from: "", to: "", depart: "", arrive: "", note: "" };
+    }
+
+    function normalizeClock(value) {
+      const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return "";
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (hour > 23 || minute > 59) return "";
+      return `${String(hour).padStart(2, "0")}:${match[2]}`;
+    }
+
+    function normalizeFlight(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(src.date || "").trim()) ? String(src.date).trim() : "";
+      return {
+        date,
+        from: String(src.from || "").trim().slice(0, 40),
+        to: String(src.to || "").trim().slice(0, 40),
+        depart: normalizeClock(src.depart),
+        arrive: normalizeClock(src.arrive),
+        note: String(src.note || "").trim().slice(0, 200),
+      };
+    }
+
+    function normalizeFlights(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      return {
+        outbound: normalizeFlight(src.outbound),
+        inbound: normalizeFlight(src.inbound),
+      };
+    }
+
+    function normalizePlanName(value) {
+      return String(value || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    }
+
+    function defaultPlanName() {
+      const id = window.crypto && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : uid("id").replace(/^id_/, "");
+      return "计划" + id;
+    }
+
+    function flightField(id) {
+      return document.getElementById(id);
+    }
+
+    function setControlValue(id, value) {
+      const el = flightField(id);
+      if (!el || document.activeElement === el) return;
+      if (el.value !== value) el.value = value;
+    }
+
+    function readFlight(prefix) {
+      return normalizeFlight({
+        date: flightField(prefix + "-date")?.value,
+        from: flightField(prefix + "-from")?.value,
+        to: flightField(prefix + "-to")?.value,
+        depart: flightField(prefix + "-depart")?.value,
+        arrive: flightField(prefix + "-arrive")?.value,
+        note: flightField(prefix + "-note")?.value,
+      });
+    }
+
+    function paintPlanChrome() {
+      const name = state.planName || defaultPlanName();
+      state.planName = name;
+      state.flights = normalizeFlights(state.flights);
+      setControlValue("plan-name-input", name);
+      setControlValue("plan-name-field", name);
+      document.title = name;
+      const out = state.flights.outbound;
+      const back = state.flights.inbound;
+      const route = out.from && out.to ? `${out.from} → ${out.to}` : "";
+      const dates = [out.date, back.date].filter(Boolean).join(" ～ ");
+      const metaText = [route, dates].filter(Boolean).join(" · ");
+      const meta = document.getElementById("plan-meta");
+      if (meta) {
+        meta.textContent = metaText;
+        meta.hidden = !metaText;
+      }
+      ["out", "in"].forEach((side) => {
+        const flight = side === "out" ? out : back;
+        const prefix = side === "out" ? "flight-out" : "flight-in";
+        setControlValue(prefix + "-date", flight.date);
+        setControlValue(prefix + "-from", flight.from);
+        setControlValue(prefix + "-to", flight.to);
+        setControlValue(prefix + "-depart", flight.depart);
+        setControlValue(prefix + "-arrive", flight.arrive);
+        setControlValue(prefix + "-note", flight.note);
+      });
+      updateCountdown();
+    }
+
+    function commitPlanName(fromEl) {
+      const typed = normalizePlanName(fromEl && fromEl.value);
+      if (!typed) {
+        paintPlanChrome();
+        return;
+      }
+      if (typed === state.planName) {
+        paintPlanChrome();
+        return;
+      }
+      state.planName = typed;
+      saveState();
+      paintPlanChrome();
+    }
+
+    let planFlightTimer = null;
+    function commitFlights() {
+      state.flights = {
+        outbound: readFlight("flight-out"),
+        inbound: readFlight("flight-in"),
+      };
+      saveState();
+      paintPlanChrome();
+    }
+
+    function scheduleFlights() {
+      clearTimeout(planFlightTimer);
+      planFlightTimer = setTimeout(commitFlights, 300);
+    }
+
+    function bindPlanIdentity() {
+      ["plan-name-input", "plan-name-field"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", () => {
+          const other = document.getElementById(id === "plan-name-input" ? "plan-name-field" : "plan-name-input");
+          if (other && document.activeElement !== other) other.value = el.value;
+        });
+        el.addEventListener("change", () => commitPlanName(el));
+        el.addEventListener("blur", () => commitPlanName(el));
+      });
+      document.querySelectorAll(".flight-form input, .flight-form textarea").forEach((el) => {
+        el.addEventListener("input", scheduleFlights);
+        el.addEventListener("change", commitFlights);
+      });
+    }
+
     function currentPlan() {
       return {
+        planName: state.planName || defaultPlanName(),
+        flights: normalizeFlights(state.flights),
         checklist: state.checklist,
         places: state.places.map(({ id, name, address, lng, lat, dayId, time, note, photos, updatedAt }) => ({
           id, name, address, lng, lat, dayId, time: normalizePlaceTime(time), note, photos: normalizePhotos(photos), updatedAt: entityUpdatedAt(updatedAt),
@@ -2941,24 +3161,41 @@
         state.deletions = normalizeDeletions(saved.deletions);
         if (saved.activeDayId) state.activeDayId = saved.activeDayId;
         if (saved.airports) state.airports = saved.airports;
+        state.planName = normalizePlanName(saved.planName) || defaultPlanName();
+        state.flights = normalizeFlights(saved.flights);
         state.syncRev = Number.isFinite(Number(saved.syncRev)) ? Number(saved.syncRev) : 1;
         state.checklistRev = Number(saved.checklistRev) || 0;
         saveState({ bump: false, broadcast: false });
         return;
       }
       state.syncRev = 0;
+      state.planName = defaultPlanName();
+      state.flights = normalizeFlights(null);
       state.checklist = {
         groups: cloneDefaultGroups(),
         checked: {},
         custom: [],
       };
+      saveState({ bump: false, broadcast: false });
     }
 
     function updateCountdown() {
       const el = document.getElementById("countdown");
-      const depart = new Date("2026-12-29T12:50:00+08:00");
+      if (!el) return;
+      const out = state.flights && state.flights.outbound;
+      if (!out || !out.date || !out.depart) {
+        el.textContent = "未填起飞时间";
+        el.title = "填写去程日期和起飞时间后开始倒计时";
+        return;
+      }
+      const depart = new Date(`${out.date}T${out.depart}:00+08:00`);
+      el.title = `距 ${out.date} ${out.depart} 起飞`;
       const now = new Date();
       const ms = depart - now;
+      if (!Number.isFinite(ms)) {
+        el.textContent = "未填起飞时间";
+        return;
+      }
       if (ms <= 0) {
         el.textContent = "已出发 / 行程中";
         return;
@@ -3366,9 +3603,23 @@
       return `找路 ${wayfind} 张，记录 ${record} 张`;
     }
 
+    function flightShareLines(label, flight) {
+      const lines = [];
+      if (flight.date) lines.push(`${label}日期：${flight.date}`);
+      if (flight.from) lines.push(`${label}出发：${cleanShareField(flight.from)}`);
+      if (flight.to) lines.push(`${label}到达：${cleanShareField(flight.to)}`);
+      if (flight.depart) lines.push(`${label}起飞：${flight.depart}`);
+      if (flight.arrive) lines.push(`${label}抵达：${flight.arrive}`);
+      if (flight.note) lines.push(`${label}备注：${cleanShareField(flight.note)}`);
+      return lines;
+    }
+
     function exportAllText() {
       const lines = [
         "青岛出行数据",
+        `计划：${cleanShareField(state.planName || "")}`,
+        ...flightShareLines("去程", normalizeFlights(state.flights).outbound),
+        ...flightShareLines("返程", normalizeFlights(state.flights).inbound),
         `导出时间 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
         "",
         "# 出发清单",
@@ -3479,6 +3730,9 @@
       const places = [];
       const foods = [];
       const stays = [];
+      const flights = { outbound: emptyFlight(), inbound: emptyFlight() };
+      let planName = "";
+      let sawPlan = false;
       let section = null;
       let dayId = "unscheduled";
       let current = null;
@@ -3523,7 +3777,24 @@
           else section = null;
           return;
         }
-        if (!section) return;
+        if (!section) {
+          const plan = t.match(/^计划：\s*(.*)$/);
+          if (plan) {
+            planName = normalizePlanName(plan[1]);
+            sawPlan = true;
+            return;
+          }
+          const flightLine = t.match(/^(去程|返程)(日期|出发|到达|起飞|抵达|备注)：\s*(.*)$/);
+          if (flightLine) {
+            const flight = flightLine[1] === "去程" ? flights.outbound : flights.inbound;
+            const value = cleanShareField(flightLine[3]);
+            const key = { 日期: "date", 出发: "from", 到达: "to", 起飞: "depart", 抵达: "arrive", 备注: "note" }[flightLine[2]];
+            flight[key] = value;
+            sawPlan = true;
+            return;
+          }
+          return;
+        }
         if (t.startsWith("## ")) {
           finish();
           if (section === "trip") dayId = dayIdFromShareLabel(t.slice(3));
@@ -3576,6 +3847,8 @@
         places,
         foods,
         stays,
+        planName: sawPlan ? planName : "",
+        flights: sawPlan ? normalizeFlights(flights) : null,
         hasFoods: text.includes("\n# 食物") || text.startsWith("# 食物"),
         hasStays: text.includes("\n# 住宿") || text.startsWith("# 住宿"),
       };
@@ -3782,6 +4055,8 @@
           state.places = incoming.places;
           if (incoming.hasFoods) state.foods = incoming.foods;
           if (incoming.hasStays) state.stays = incoming.stays;
+          if (incoming.planName) state.planName = incoming.planName;
+          if (incoming.flights) state.flights = incoming.flights;
           forgetPhotoIds(removedPhotos.filter(Boolean));
           appAlert(`已替换导入 ${summary}。`);
         } else {
@@ -3827,7 +4102,12 @@
           }
           appAlert(`合并完成：地点新增 ${addedPlaces} 个，食物新增 ${addedFoods} 家，住宿新增 ${addedStays} 处。`);
         }
+        if (mode !== "replace") {
+          if (incoming.planName) state.planName = incoming.planName;
+          if (incoming.flights) state.flights = incoming.flights;
+        }
         saveState();
+        paintPlanChrome();
         renderBoard();
         renderFoodList();
         renderStayList();
@@ -7759,6 +8039,8 @@
         securityCode: typeof plan.securityCode === "string" ? plan.securityCode.trim() : "",
         checklistRev: Number(plan.checklistRev) > 0 ? Number(plan.checklistRev) : 0,
         deletions: normalizeDeletions(plan.deletions),
+        planName: normalizePlanName(plan.planName),
+        flights: plan.flights && typeof plan.flights === "object" ? normalizeFlights(plan.flights) : null,
         syncRev: rev,
       };
     }
@@ -7818,6 +8100,8 @@
       });
       const prevDay = state.activeDayId;
       const prevAirports = JSON.stringify(state.airports || {});
+      const prevName = state.planName;
+      const prevFlights = JSON.stringify(state.flights || null);
       const deletions = normalizeDeletions([...(state.deletions || []), ...plan.deletions]);
       state.places = mergeEntityLists(
         remoteNewer ? plan.places : localPlaces,
@@ -7841,15 +8125,23 @@
       if (remoteNewer) {
         state.activeDayId = plan.activeDayId;
         state.airports = plan.airports;
+        if (plan.planName) state.planName = plan.planName;
+        if (plan.flights) state.flights = plan.flights;
       }
       const prevRev = state.syncRev || 0;
       state.syncRev = Math.max(plan.syncRev, prevRev);
       const entitiesChanged = planSnapshot(state) !== before;
       const metaChanged = remoteNewer && (
-        state.activeDayId !== prevDay || JSON.stringify(state.airports || {}) !== prevAirports
+        state.activeDayId !== prevDay ||
+        JSON.stringify(state.airports || {}) !== prevAirports ||
+        state.planName !== prevName ||
+        JSON.stringify(state.flights || null) !== prevFlights
       );
       if (entitiesChanged || metaChanged || checklistChanged || state.syncRev !== prevRev) {
         saveState({ bump: false, broadcast: false });
+      }
+      if (state.planName !== prevName || JSON.stringify(state.flights || null) !== prevFlights) {
+        paintPlanChrome();
       }
       if (entitiesChanged || metaChanged) {
         renderBoard();
@@ -8110,7 +8402,8 @@
 
     // —— 启动 ——
     initChecklist();
-    updateCountdown();
+    bindPlanIdentity();
+    paintPlanChrome();
     setInterval(updateCountdown, 1000);
     renderChecklist();
     renderBoard();
