@@ -248,6 +248,21 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .auto-route {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid #cbd5e1;
+    }
+    .auto-route[aria-pressed="true"] {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
     .sheet-handle {
       display: none;
     }
@@ -1543,6 +1558,7 @@
       .day-col.mobile-open { display: flex; }
       .day-col .day-hd { cursor: default; }
       .day-swap { min-height: 36px; padding: 6px 12px; }
+      .auto-route { min-height: 36px; }
       .place-card { cursor: default; }
       .place-card .name { font-size: 1rem; }
       .place-card .addr { font-size: 0.82rem; line-height: 1.4; }
@@ -2096,6 +2112,7 @@
           <button type="button" class="sheet-tab active" data-sheet-tab="plan" role="tab" aria-selected="true">行程</button>
           <button type="button" class="sheet-tab" data-sheet-tab="food" role="tab" aria-selected="false">吃</button>
           <button type="button" class="sheet-tab" data-sheet-tab="stay" role="tab" aria-selected="false">住</button>
+          <button type="button" class="auto-route" id="btn-auto-route" aria-pressed="true" title="自动按公交规划当天路线。关闭后不再请求路线接口">自动路线</button>
         </div>
         <section class="panel" data-sheet-panel="plan">
           <div class="panel-hd board-panel-hd">
@@ -4263,8 +4280,39 @@
       return window.matchMedia("(max-width: 960px)").matches;
     }
 
+    const AUTO_ROUTE_KEY = "qd-trip-2627-autoroute";
     let dayRouteMeasure = null;
     let dayRouteGen = 0;
+
+    function autoRouteEnabled() {
+      return localStorage.getItem(AUTO_ROUTE_KEY) !== "0";
+    }
+
+    function paintAutoRouteButton() {
+      const btn = document.getElementById("btn-auto-route");
+      if (!btn) return;
+      const on = autoRouteEnabled();
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "自动路线" : "路线已关";
+      btn.title = on
+        ? "正在自动按公交规划当天路线。点此关闭，避免占用接口额度"
+        : "自动规划已关闭，只显示地点。点此重新打开";
+    }
+
+    function setAutoRouteEnabled(on) {
+      localStorage.setItem(AUTO_ROUTE_KEY, on ? "1" : "0");
+      dayRouteGen += 1;
+      if (!on) {
+        dayRouteLines.forEach((line) => {
+          try { map?.remove(line); } catch (_) {}
+        });
+        dayRouteLines = [];
+        dayRouteMeasure = null;
+      }
+      paintAutoRouteButton();
+      renderBoard();
+      if (map) refreshMapOverlays({ fit: false });
+    }
 
     function routeSignature(places) {
       return places.map((p) => `${p.id}@${Number(p.lng).toFixed(5)},${Number(p.lat).toFixed(5)}`).join("|");
@@ -4290,6 +4338,7 @@
       if (!dayId || dayId === "unscheduled" || places.length < 2) return null;
       const signature = routeSignature(places);
       if (
+        autoRouteEnabled() &&
         dayRouteMeasure &&
         dayRouteMeasure.mode === "transit" &&
         dayRouteMeasure.dayId === dayId &&
@@ -4297,7 +4346,7 @@
       ) {
         return dayRouteMeasure;
       }
-      if (!getAmapKey() || !getSecurityCode()) {
+      if (!autoRouteEnabled() || !getAmapKey() || !getSecurityCode()) {
         const distanceText = `直线约 ${formatDistance(straightMeters(places))}`;
         return { distanceText, detailText: distanceText };
       }
@@ -4329,7 +4378,9 @@
       ];
       const hint = document.getElementById("board-hint");
       if (hint) {
-        hint.textContent = mobile
+        hint.textContent = !autoRouteEnabled()
+          ? "自动路线已关闭，只显示地点，不再请求公交规划。"
+          : mobile
           ? "点上方日期查看当天。每一段都先按公交画，没有公交才改步行。"
           : "点击某天表头，在地图上画出当天路线。每一段都先按公交画，没有公交才改步行。";
       }
@@ -7371,7 +7422,7 @@
         markers.push(marker);
       });
 
-      if (!navTargetId && dayId !== "unscheduled" && places.length >= 2 && navPlanners.transfer) {
+      if (!navTargetId && dayId !== "unscheduled" && places.length >= 2 && navPlanners.transfer && autoRouteEnabled()) {
         const signature = routeSignature(places);
         const gen = ++dayRouteGen;
         measureDayTransit(places, dayId, signature, gen).then(() => {
@@ -8020,6 +8071,11 @@
     renderFoodList();
     renderStayList();
     bindStayUI();
+    paintAutoRouteButton();
+    document.getElementById("btn-auto-route")?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setAutoRouteEnabled(!autoRouteEnabled());
+    });
     document.getElementById("btn-clear-cache")?.addEventListener("click", clearAppCache);
     function setTripSheetMode(mode) {
       const sheet = document.getElementById("trip-sheet");
@@ -8062,6 +8118,7 @@
       let lastY = 0;
       const onSheet = () => document.body.classList.contains("trip-map-full");
       const canDragFrom = (target) => {
+        if (target.closest("#btn-auto-route")) return false;
         if (target.closest("#sheet-handle, .sheet-tabs")) return true;
         if (!sheet.classList.contains("sheet-peek")) {
           const panel = target.closest("[data-sheet-panel]");
